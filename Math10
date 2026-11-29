@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اختبار الفترة الثانية لمادة الرياضيات الترم الأول</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+    }
+    .option-btn {
+      transition: all 0.16s ease;
+    }
+    .option-btn:active {
+      transform: scale(0.985);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800 antialiased">
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- الترويسة -->
+    <header class="bg-gradient-to-l from-blue-800 to-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-md mb-5">
+      <div class="inline-block bg-white/15 text-blue-100 text-xs font-bold px-3 py-1 rounded-full mb-2">
+        الصف السادس الابتدائي — الترم الأول
+      </div>
+      <h1 class="text-xl sm:text-3xl font-extrabold leading-snug">
+        اختبار الفترة الثانية لمادة الرياضيات
+      </h1>
+      <p class="text-blue-100 text-sm mt-1">
+        حل الاختبار بنفسك ثم اضغط على إنهاء الاختبار وأرسل نتيجتك للمعلم عبر واتساب.
+      </p>
+
+      <div class="mt-5 pt-4 border-t border-white/15">
+        <label for="studentName" class="block text-sm font-bold mb-2">
+          اسم الطالب الثلاثي (مطلوب)
+        </label>
+        <input
+          type="text"
+          id="studentName"
+          placeholder="اكتب اسمك الثلاثي هنا..."
+          class="w-full px-4 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 font-semibold focus:outline-none focus:ring-4 focus:ring-blue-400/50"
+        />
+      </div>
+    </header>
+
+    <!-- شريط التقدم -->
+    <div class="sticky top-2 z-20 bg-white/95 backdrop-blur rounded-2xl p-4 shadow-sm border border-slate-200 mb-5">
+      <div class="flex items-center justify-between text-sm font-bold mb-2">
+        <span>تمت إجابة: <span id="progressCount" class="text-blue-700">٠ / ٢٠</span></span>
+        <span id="progressPercent" class="text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg">٠٪</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- رسالة تنبيه -->
+    <div id="alertBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-800 font-bold text-sm rounded-2xl p-4 mb-5"></div>
+
+    <!-- حاوية الأسئلة -->
+    <main id="quizContainer" class="space-y-6"></main>
+
+    <!-- أزرار التحكم -->
+    <div class="mt-6 flex flex-col sm:flex-row gap-3">
+      <button
+        type="button"
+        id="submitBtn"
+        onclick="submitQuiz()"
+        class="flex-1 py-3.5 px-6 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base shadow-sm cursor-pointer"
+      >
+        إنهاء الاختبار وعرض النتيجة
+      </button>
+      <button
+        type="button"
+        onclick="resetQuiz()"
+        class="py-3.5 px-6 rounded-2xl bg-slate-600 hover:bg-slate-700 text-white font-bold text-base cursor-pointer"
+      >
+        بدء محاولة جديدة
+      </button>
+    </div>
+
+    <!-- بطاقة النتيجة -->
+    <section id="resultBox" class="hidden mt-6 bg-white border-2 border-blue-700 rounded-3xl p-6 text-center shadow-md">
+      <h2 class="text-xl font-extrabold text-slate-900">
+        نتيجة الطالب: <span id="resName" class="text-blue-700"></span>
+      </h2>
+      <div id="resScore" class="text-4xl font-extrabold text-blue-700 my-2"></div>
+      <p id="resPercent" class="text-slate-700 font-bold mb-5"></p>
+
+      <a
+        id="whatsappLink"
+        target="_blank"
+        rel="noopener"
+        class="block w-full py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base"
+      >
+        إرسال النتيجة عبر واتساب إلى المعلم
+      </a>
+    </section>
+
+  </div>
+
+  <script>
+    const TEACHER_WHATSAPP = "966590758867";
+
+    const sections = [
+      { id: 1, title: "أولاً: ضع علامة (✓) أو (✕)" },
+      { id: 2, title: "ثانياً: اختر الإجابة الصحيحة" }
+    ];
+
+    const rawQuestions = [
+      { id: 1, section: 1, label: "س١", text: "القاسم المشترك الأكبر للأعداد ٦ ، ٨ ، ١٢ هو ٢", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✓ (صح)" },
+      { id: 2, section: 1, label: "س٢", text: "المتوسط الحسابي للأعداد ٣ ، ٤ ، ٥ هو ٤", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✓ (صح)" },
+      { id: 3, section: 1, label: "س٣", text: "المضاعف المشترك الأصغر للأعداد ٤ ، ٦ ، ٨ هو ١٢", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✕ (خطأ)" },
+      { id: 4, section: 1, label: "س٤", text: "٤,٥١ ، ٤,٣١ ، ٤,٣٠ ، ٤,١٤ مرتبة ترتيباً تنازلياً", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✓ (صح)" },
+      { id: 5, section: 1, label: "س٥", text: "عند تقريب العدد ٦,٥٤ لأقرب جزء من عشرة يعطي ٦,٥", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✓ (صح)" },
+      { id: 6, section: 1, label: "س٦", text: "إذا كانت ن = ٤ فقيمة ٣ ن + ٦ هي ١٨", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✓ (صح)" },
+      { id: 7, section: 1, label: "س٧", text: "المنوال للأعداد ٧ ، ٦ ، ٩ ، ٧ هو ٧", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✓ (صح)" },
+      { id: 8, section: 1, label: "س٨", text: "عدد الطرق المختلفة لجلوس ٣ أشخاص بجوار بعضهم ٣", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✕ (خطأ)" },
+      { id: 9, section: 1, label: "س٩", text: "٠,٣ = ٣ / ١٠", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✓ (صح)" },
+      { id: 10, section: 1, label: "س١٠", text: "٠,٤٥ = ٨ / ٢٠", options: ["✓ (صح)", "✕ (خطأ)"], answer: "✕ (خطأ)" },
+
+      { id: 11, section: 2, label: "س١١", text: "عدد خطوات حل المسألة:", options: ["٥", "٢", "٣", "٤"], answer: "٤" },
+      { id: 12, section: 2, label: "س١٢", text: "أي الأعداد الآتية أولي:", options: ["٤٠", "٢٠", "٢٧", "١٣"], answer: "١٣" },
+      { id: 13, section: 2, label: "س١٣", text: "٥ × ٣ + ١٥ =", options: ["٣٠", "٤٠", "٢٢٥", "٥٠٠"], answer: "٣٠" },
+      { id: 14, section: 2, label: "س١٤", text: "سبعة تربيع تساوي:", options: ["٤٩", "١٤", "٥١", "٤٢"], answer: "٤٩" },
+      { id: 15, section: 2, label: "س١٥", text: "قارن:  ٠,٢  ◯  ٢,٠٠", options: ["=", ">", "<", "+"], answer: "<" },
+      { id: 16, section: 2, label: "س١٦", text: "تقدير جمع العددين للحد الأدنى: ٨٣,٤٥ + ٢٥,٦٢ يساوي:", options: ["٧٠", "٦٠", "١٠٠", "١١٠"], answer: "١٠٠" },
+      { id: 17, section: 2, label: "س١٧", text: "١٠,٢٧ - ٦ يساوي:", options: ["٤,٢٧", "٥,٢٧", "٣,٢٧", "٢,٢٧"], answer: "٤,٢٧" },
+      { id: 18, section: 2, label: "س١٨", text: "٣,٤ × ٥ =", options: ["١٩", "١٤", "١٦", "١٧"], answer: "١٧" },
+      { id: 19, section: 2, label: "س١٩", text: "٦,٨ ÷ ٢ =", options: ["٣٤", "٣,٤", "٤,٣", "٥,٢"], answer: "٣,٤" },
+      { id: 20, section: 2, label: "س٢٠", text: "٣٥,٥ ÷ ٠,٥ =", options: ["٦١", "٧١", "٥١", "٤١"], answer: "٧١" }
+    ];
+
+    let activeQuestions = [];
+    let userAnswers = [];
+    let submitted = false;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildShuffledQuiz() {
+      const part1 = shuffleArray(rawQuestions.filter(q => q.section === 1));
+      const part2 = shuffleArray(rawQuestions.filter(q => q.section === 2));
+
+      activeQuestions = [...part1, ...part2].map(q => ({
+        ...q,
+        shuffledOptions: shuffleArray(q.options)
+      }));
+
+      userAnswers = new Array(activeQuestions.length).fill(null);
+      submitted = false;
+    }
+
+    function toArabicDigits(val) {
+      return String(val).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+    }
+
+    function updateProgress() {
+      const answered = userAnswers.filter(a => a !== null).length;
+      const total = activeQuestions.length;
+      const pct = Math.round((answered / total) * 100);
+      document.getElementById("progressCount").textContent = `${toArabicDigits(answered)} / ${toArabicDigits(total)}`;
+      document.getElementById("progressPercent").textContent = `${toArabicDigits(pct)}٪`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById("quizContainer");
+      container.innerHTML = "";
+
+      sections.forEach(sec => {
+        const secWrap = document.createElement("div");
+        secWrap.className = "space-y-3";
+
+        const secTitle = document.createElement("h2");
+        secTitle.className = "bg-blue-100 text-blue-950 font-extrabold text-base sm:text-lg px-4 py-2.5 rounded-2xl";
+        secTitle.textContent = sec.title;
+        secWrap.appendChild(secTitle);
+
+        activeQuestions.forEach((q, idx) => {
+          if (q.section !== sec.id) return;
+
+          const card = document.createElement("div");
+          card.id = `q-card-${idx}`;
+          card.className = "bg-white rounded-2xl p-5 border border-slate-200 shadow-sm";
+
+          const cols = q.section === 1 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4";
+          const optsHtml = q.shuffledOptions.map((opt, optIdx) => `
+            <button
+              type="button"
+              id="opt-${idx}-${optIdx}"
+              onclick="chooseOption(${idx}, ${optIdx})"
+              class="option-btn py-3 px-4 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50 font-bold text-slate-800 text-center cursor-pointer"
+            >
+              ${opt}
+            </button>
+          `).join("");
+
+          card.innerHTML = `
+            <div class="font-extrabold text-slate-900 text-base mb-3.5 flex items-start gap-2.5">
+              <span class="shrink-0 bg-blue-700 text-white text-sm px-2.5 py-0.5 rounded-lg">${toArabicDigits(idx + 1)}</span>
+              <span>${q.text}</span>
+            </div>
+            <div class="grid ${cols} gap-2.5">${optsHtml}</div>
+            <div id="fb-${idx}" class="hidden mt-3 text-sm font-extrabold"></div>
+          `;
+
+          secWrap.appendChild(card);
+        });
+
+        container.appendChild(secWrap);
+      });
+
+      updateProgress();
+    }
+
+    function chooseOption(qIdx, optIdx) {
+      if (submitted) return;
+      userAnswers[qIdx] = optIdx;
+      document.getElementById("alertBanner").classList.add("hidden");
+
+      activeQuestions[qIdx].shuffledOptions.forEach((_, i) => {
+        const btn = document.getElementById(`opt-${qIdx}-${i}`);
+        if (i === optIdx) {
+          btn.className = "option-btn py-3 px-4 rounded-xl border-2 border-blue-700 bg-blue-100 text-blue-950 font-extrabold text-center cursor-pointer";
+        } else {
+          btn.className = "option-btn py-3 px-4 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50 font-bold text-slate-800 text-center cursor-pointer";
+        }
+      });
+
+      updateProgress();
+    }
+
+    function showAlert(msg, scrollTargetId = null) {
+      const box = document.getElementById("alertBanner");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      if (scrollTargetId) {
+        document.getElementById(scrollTargetId).scrollIntoView({ behavior: "smooth", block: "center" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function submitQuiz() {
+      if (submitted) return;
+
+      const name = document.getElementById("studentName").value.trim();
+      if (!name) {
+        showAlert("يرجى كتابة اسم الطالب الثلاثي أولاً قبل إنهاء الاختبار.", "studentName");
+        return;
+      }
+
+      const missingIdx = userAnswers.findIndex(a => a === null);
+      if (missingIdx !== -1) {
+        showAlert(`يرجى الإجابة عن السؤال رقم (${toArabicDigits(missingIdx + 1)}) أولاً.`, `q-card-${missingIdx}`);
+        return;
+      }
+
+      submitted = true;
+      document.getElementById("submitBtn").disabled = true;
+      document.getElementById("submitBtn").classList.add("opacity-60", "cursor-not-allowed");
+
+      let score = 0;
+      const lines = [];
+
+      activeQuestions.forEach((q, idx) => {
+        const chosenIdx = userAnswers[idx];
+        const chosenVal = q.shuffledOptions[chosenIdx];
+        const isRight = chosenVal === q.answer;
+        if (isRight) score++;
+
+        q.shuffledOptions.forEach((opt, i) => {
+          const btn = document.getElementById(`opt-${idx}-${i}`);
+          btn.disabled = true;
+          btn.classList.remove("cursor-pointer");
+          if (opt === q.answer) {
+            btn.className = "option-btn py-3 px-4 rounded-xl border-2 border-emerald-600 bg-emerald-100 text-emerald-950 font-extrabold text-center";
+          } else if (i === chosenIdx && !isRight) {
+            btn.className = "option-btn py-3 px-4 rounded-xl border-2 border-rose-600 bg-rose-100 text-rose-950 font-extrabold text-center";
+          } else {
+            btn.className = "option-btn py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-400 text-center opacity-75";
+          }
+        });
+
+        const fb = document.getElementById(`fb-${idx}`);
+        fb.classList.remove("hidden");
+        if (isRight) {
+          fb.className = "mt-3 text-sm font-extrabold text-emerald-700";
+          fb.textContent = "إجابة صحيحة ✓";
+          lines.push(`${q.label}: ✓ (${chosenVal})`);
+        } else {
+          fb.className = "mt-3 text-sm font-extrabold text-rose-700";
+          fb.textContent = `إجابة خاطئة ✕ — الصواب: ${q.answer}`;
+          lines.push(`${q.label}: ✕ (اختار: ${chosenVal} | الصواب: ${q.answer})`);
+        }
+      });
+
+      const pct = Math.round((score / activeQuestions.length) * 100);
+      document.getElementById("resName").textContent = name;
+      document.getElementById("resScore").textContent = `${toArabicDigits(score)} / ${toArabicDigits(activeQuestions.length)}`;
+      document.getElementById("resPercent").textContent = `النسبة المئوية: ${toArabicDigits(pct)}٪`;
+
+      const report =
+        `اختبار الفترة الثانية لمادة الرياضيات الترم الأول\n` +
+        `اسم الطالب: ${name}\n` +
+        `الدرجة: ${score} من ${activeQuestions.length} (${pct}%)\n` +
+        `------------------\n` +
+        lines.join("\n");
+
+      document.getElementById("whatsappLink").href =
+        `https://wa.me/${TEACHER_WHATSAPP}?text=${encodeURIComponent(report)}`;
+
+      const resultBox = document.getElementById("resultBox");
+      resultBox.classList.remove("hidden");
+      resultBox.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetQuiz() {
+      document.getElementById("submitBtn").disabled = false;
+      document.getElementById("submitBtn").classList.remove("opacity-60", "cursor-not-allowed");
+      document.getElementById("resultBox").classList.add("hidden");
+      document.getElementById("alertBanner").classList.add("hidden");
+      buildShuffledQuiz();
+      renderQuiz();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    buildShuffledQuiz();
+    renderQuiz();
+  </script>
+</body>
+</html>
